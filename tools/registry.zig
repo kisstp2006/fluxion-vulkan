@@ -27,7 +27,7 @@ pub const Error = Allocator.Error || error{Registry};
 pub var last_error: []const u8 = "";
 
 fn fail(arena: Allocator, comptime fmt: []const u8, args: anytype) error{Registry} {
-    last_error = std.fmt.allocPrint(arena, fmt, args) catch "out of memory while reporting an error";
+    last_error = arena.print(fmt, args) catch "out of memory while reporting an error";
     return error.Registry;
 }
 
@@ -193,7 +193,7 @@ fn parseSuffix(arena: Allocator, text: []const u8) Error!Suffix {
         switch (text[i]) {
             ' ', '\t', '\r', '\n' => i += 1,
             '[' => {
-                const end = std.mem.indexOfScalarPos(u8, text, i, ']') orelse
+                const end = std.mem.findScalarPos(u8, text, i, ']') orelse
                     return fail(arena, "an unterminated array size in '{s}'", .{text});
                 const inner = std.mem.trim(u8, text[i + 1 .. end], " ");
                 if (std.fmt.parseInt(usize, inner, 10)) |n| {
@@ -250,7 +250,7 @@ pub const TypeDef = struct {
     pub fn isDispatchable(self: TypeDef, arena: Allocator) Allocator.Error!bool {
         std.debug.assert(self.category == .handle);
         const inner = try self.node.textContent(arena);
-        return std.mem.indexOf(u8, inner, "VK_DEFINE_HANDLE") != null;
+        return std.mem.find(u8, inner, "VK_DEFINE_HANDLE") != null;
     }
 };
 
@@ -490,7 +490,7 @@ pub fn load(arena: Allocator, root: *Node, api: []const u8) Error!Registry {
 fn readHeaderVersion(arena: Allocator, node: *const Node) Error!?[]const u8 {
     const text = try node.textContent(arena);
     const marker = "#define VK_HEADER_VERSION ";
-    const at = std.mem.indexOf(u8, text, marker) orelse return null;
+    const at = std.mem.find(u8, text, marker) orelse return null;
     const rest = text[at + marker.len ..];
     var end: usize = 0;
     while (end < rest.len and rest[end] >= '0' and rest[end] <= '9') end += 1;

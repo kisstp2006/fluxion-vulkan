@@ -144,7 +144,7 @@ pub fn typeName(name: []const u8) []const u8 {
 /// `PFN_vkAllocationFunction` as `PfnAllocationFunction`.
 pub fn pfnTypeName(arena: Allocator, name: []const u8) Allocator.Error![]const u8 {
     std.debug.assert(std.mem.startsWith(u8, name, "PFN_vk"));
-    return std.fmt.allocPrint(arena, "Pfn{s}", .{name["PFN_vk".len..]});
+    return arena.print("Pfn{s}", .{name["PFN_vk".len..]});
 }
 
 /// A command as a table field: `vkCmdDraw` is `cmdDraw`.
@@ -185,7 +185,7 @@ pub fn trailingTag(name: []const u8, tags: []const []const u8) ?[]const u8 {
 
 /// The vendor tag on an `UPPER_SNAKE` name: `_KHR` in `VK_SUBOPTIMAL_KHR`.
 pub fn trailingUpperTag(name: []const u8, tags: []const []const u8) ?[]const u8 {
-    const at = std.mem.lastIndexOfScalar(u8, name, '_') orelse return null;
+    const at = std.mem.findScalarLast(u8, name, '_') orelse return null;
     const tag = name[at + 1 ..];
     return if (isTag(tags, tag)) tag else null;
 }
@@ -211,12 +211,12 @@ pub fn enumerantName(
     const enum_tag = trailingTag(base, tags);
     if (enum_tag) |t| base = base[0 .. base.len - t.len];
     if (is_flag_bit) {
-        if (std.mem.indexOf(u8, base, "FlagBits")) |at| {
+        if (std.mem.find(u8, base, "FlagBits")) |at| {
             base = try std.mem.concat(arena, u8, &.{ base[0..at], base[at + "FlagBits".len ..] });
         }
     }
 
-    const prefix = try std.fmt.allocPrint(arena, "VK_{s}_", .{try upperSnake(arena, base)});
+    const prefix = try arena.print("VK_{s}_", .{try upperSnake(arena, base)});
 
     var rest = value_name;
     if (std.mem.startsWith(u8, rest, prefix)) {

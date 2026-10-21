@@ -116,7 +116,7 @@ pub const Driver = struct {
                 self.value >> 6 & 0xFF,
                 self.value & 0x3F,
             }),
-            intel => if (@import("builtin").os.tag == .windows)
+            intel => if (@import("builtin").target.os.tag == .windows)
                 // Intel's Windows driver packs a major and a build number, and
                 // nothing else.
                 try w.print("{d}.{d}", .{ self.value >> 14, self.value & 0x3FFF })
@@ -186,11 +186,11 @@ test "the effective version is the lower of the two" {
 
 test "versions print the way people write them" {
     var buf: [32]u8 = undefined;
-    try testing.expectEqualStrings("1.3.280", try std.fmt.bufPrint(&buf, "{f}", .{
+    try testing.expectEqualStrings("1.3.280", try std.mem.print(&buf, "{f}", .{
         ApiVersion.init(1, 3, 280),
     }));
-    try testing.expectEqualStrings("1.0.0", try std.fmt.bufPrint(&buf, "{f}", .{v1_0}));
-    try testing.expectEqualStrings("2:1.0.0", try std.fmt.bufPrint(&buf, "{f}", .{
+    try testing.expectEqualStrings("1.0.0", try std.mem.print(&buf, "{f}", .{v1_0}));
+    try testing.expectEqualStrings("2:1.0.0", try std.mem.print(&buf, "{f}", .{
         ApiVersion{ .variant = 2, .major = 1, .minor = 0 },
     }));
 }
@@ -200,19 +200,19 @@ test "a driver version is not an API version" {
 
     // NVIDIA 595.95: 10 bits of major, 8 of minor, 8 and 6 of build.
     const nvidia_595_95: u32 = (595 << 22) | (95 << 14);
-    try testing.expectEqualStrings("595.95.0.0", try std.fmt.bufPrint(&buf, "{f}", .{
+    try testing.expectEqualStrings("595.95.0.0", try std.mem.print(&buf, "{f}", .{
         Driver{ .vendor_id = Driver.nvidia, .value = nvidia_595_95 },
     }));
 
     // The same number read as an API version, which is what printing a driver
     // version the obvious way gets you. The major does not even fit in seven
     // bits, so it spills into the variant.
-    try testing.expectEqualStrings("4:83.380.0", try std.fmt.bufPrint(&buf, "{f}", .{
+    try testing.expectEqualStrings("4:83.380.0", try std.mem.print(&buf, "{f}", .{
         ApiVersion.fromInt(nvidia_595_95),
     }));
 
     // AMD and everyone else happen to use the Vulkan layout.
-    try testing.expectEqualStrings("2.0.294", try std.fmt.bufPrint(&buf, "{f}", .{
+    try testing.expectEqualStrings("2.0.294", try std.mem.print(&buf, "{f}", .{
         Driver{ .vendor_id = Driver.amd, .value = ApiVersion.init(2, 0, 294).toInt() },
     }));
 }

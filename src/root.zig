@@ -38,6 +38,7 @@
 //! allocates says who owns the result.
 
 const std = @import("std");
+const fx_meta = @import("fx_meta.zig");
 const testing = std.testing;
 
 pub const commands = @import("commands.zig");
@@ -462,7 +463,7 @@ test "the real Vulkan, when this machine has one" {
 fn analyse(comptime T: type) void {
     switch (@typeInfo(T)) {
         inline .@"struct", .@"enum", .@"union", .@"opaque" => |info| {
-            inline for (info.decls) |decl| {
+            inline for (fx_meta.declarations(info)) |decl| {
                 const value = @field(T, decl.name);
                 if (@TypeOf(value) == type) {
                     analyse(value);

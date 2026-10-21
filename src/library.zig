@@ -89,7 +89,7 @@ pub const max_wide_path = dyn.library.max_path_len;
 pub const candidates: []const [:0]const u8 = switch (backend) {
     .none => &.{},
     .windows => &.{"vulkan-1.dll"},
-    .posix => switch (builtin.os.tag) {
+    .posix => switch (builtin.target.os.tag) {
         .macos, .ios, .tvos, .watchos, .visionos, .driverkit, .maccatalyst => &.{
             "libvulkan.dylib",
             "libvulkan.1.dylib",
@@ -103,7 +103,7 @@ pub const candidates: []const [:0]const u8 = switch (backend) {
         },
         // Android ships exactly one name, and no versioned symlink to try
         // first.
-        else => if (builtin.abi.isAndroid())
+        else => if (builtin.target.abi.isAndroid())
             &.{"libvulkan.so"}
         else
             &.{ "libvulkan.so.1", "libvulkan.so" },
@@ -196,10 +196,10 @@ test "a platform either has names to try or has no way to try them" {
     }
 
     // And the right ones for the platform being built for.
-    switch (builtin.os.tag) {
+    switch (builtin.target.os.tag) {
         .windows => try testing.expectEqualStrings("vulkan-1.dll", candidates[0]),
         .macos => try testing.expectEqualStrings("libvulkan.dylib", candidates[0]),
-        .linux => if (builtin.abi.isAndroid()) {
+        .linux => if (builtin.target.abi.isAndroid()) {
             // Android has one name, and trying a versioned one first would be
             // a dlopen that can never succeed.
             try testing.expectEqual(@as(usize, 1), candidates.len);
@@ -238,9 +238,9 @@ test "a name too long to convert is refused rather than truncated" {
 
     // The buffer holds the name and a terminator, so the longest that fits is
     // one shorter than the buffer - and one past that is refused.
-    try testing.expectError(error.NameTooLong, openPath("x" ** max_wide_path));
-    try testing.expectError(error.NotFound, openPath("x" ** (max_wide_path - 1)));
-    try testing.expectError(error.NotFound, openPath("x" ** 64));
+    try testing.expectError(error.NameTooLong, openPath(&@as([max_wide_path:0]u8, @splat('x'))));
+    try testing.expectError(error.NotFound, openPath(&@as([max_wide_path - 1:0]u8, @splat('x'))));
+    try testing.expectError(error.NotFound, openPath(&@as([64:0]u8, @splat('x'))));
 }
 
 test "the real loader, when this machine has one" {

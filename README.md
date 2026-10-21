@@ -1,7 +1,7 @@
 # Fluxion Vulkan
 
 Finding Vulkan at run time, and turning its names into function pointers. For
-Zig 0.16.
+Zig 0.17.
 
 | Module | What it is |
 | --- | --- |
@@ -631,7 +631,7 @@ short is a buffer overflow that no test of behaviour would catch.
 
 ## Requirements
 
-Zig 0.16.0. No system headers, no `vulkan-headers`, and nothing to link.
+Zig 0.17.0. No system headers, no `vulkan-headers`, and nothing to link.
 
 Regenerating `src/gen` needs the registry, `vk.xml`, from the Vulkan SDK or from
 the Khronos repository. The oracle wants the SDK's headers too, and is happy

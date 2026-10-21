@@ -178,18 +178,18 @@ const Parser = struct {
     }
 
     fn skipUntil(self: *Parser, terminator: []const u8, what: []const u8) Error!void {
-        const found = std.mem.indexOfPos(u8, self.source, self.pos, terminator) orelse
+        const found = std.mem.findPos(u8, self.source, self.pos, terminator) orelse
             return self.fail(what);
         self.pos = found + terminator.len;
     }
 
     fn comment(self: *Parser) Error!void {
         self.pos += "<!--".len;
-        const end = std.mem.indexOfPos(u8, self.source, self.pos, "-->") orelse
+        const end = std.mem.findPos(u8, self.source, self.pos, "-->") orelse
             return self.fail("an unterminated comment");
         // XML forbids a double hyphen inside a comment, and a reader that lets
         // it through is a reader that misparses the next thing.
-        if (std.mem.indexOf(u8, self.source[self.pos..end], "--") != null)
+        if (std.mem.find(u8, self.source[self.pos..end], "--") != null)
             return self.fail("a double hyphen inside a comment");
         self.pos = end + "-->".len;
     }
@@ -235,10 +235,10 @@ const Parser = struct {
             self.skipSpace();
             if (self.peek() != '"') return self.fail("attribute values must be double-quoted");
             self.pos += 1;
-            const end = std.mem.indexOfScalarPos(u8, self.source, self.pos, '"') orelse
+            const end = std.mem.findScalarPos(u8, self.source, self.pos, '"') orelse
                 return self.fail("an unterminated attribute value");
             const raw = self.source[self.pos..end];
-            if (std.mem.indexOfScalar(u8, raw, '<') != null) return self.fail("'<' inside an attribute value");
+            if (std.mem.findScalar(u8, raw, '<') != null) return self.fail("'<' inside an attribute value");
             const value = try self.decode(raw);
             try attrs.append(self.arena, .{ .name = attr_name, .value = value });
             self.pos = end + 1;
@@ -257,7 +257,7 @@ const Parser = struct {
 
         var children: std.ArrayList(Child) = .empty;
         while (true) {
-            const text_end = std.mem.indexOfScalarPos(u8, self.source, self.pos, '<') orelse
+            const text_end = std.mem.findScalarPos(u8, self.source, self.pos, '<') orelse
                 return self.fail("an element that is never closed");
             if (text_end > self.pos) {
                 const text = try self.decode(self.source[self.pos..text_end]);
@@ -291,7 +291,7 @@ const Parser = struct {
     /// Resolve the predefined entities and numeric references. Returns the
     /// input untouched, and without allocating, when there is nothing to do.
     fn decode(self: *Parser, raw: []const u8) Error![]const u8 {
-        if (std.mem.indexOfScalar(u8, raw, '&') == null) return raw;
+        if (std.mem.findScalar(u8, raw, '&') == null) return raw;
 
         var out: std.ArrayList(u8) = .empty;
         var i: usize = 0;
@@ -301,7 +301,7 @@ const Parser = struct {
                 i += 1;
                 continue;
             }
-            const semi = std.mem.indexOfScalarPos(u8, raw, i, ';') orelse
+            const semi = std.mem.findScalarPos(u8, raw, i, ';') orelse
                 return self.fail("an entity with no ';'");
             const entity = raw[i + 1 .. semi];
             if (std.mem.eql(u8, entity, "amp")) {

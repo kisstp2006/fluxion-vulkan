@@ -72,33 +72,33 @@ pub const DeviceSize = vk.types.DeviceSize;
 /// The `sType` values these structs carry. Vulkan numbers them in declaration
 /// order in the header, which is why they look arbitrary.
 pub const S = struct {
-    pub const submit_info: vk.types.StructureType = @enumFromInt(4);
-    pub const memory_allocate_info: vk.types.StructureType = @enumFromInt(5);
-    pub const fence_create_info: vk.types.StructureType = @enumFromInt(8);
-    pub const buffer_create_info: vk.types.StructureType = @enumFromInt(12);
-    pub const image_create_info: vk.types.StructureType = @enumFromInt(14);
-    pub const image_view_create_info: vk.types.StructureType = @enumFromInt(15);
-    pub const shader_module_create_info: vk.types.StructureType = @enumFromInt(16);
-    pub const pipeline_shader_stage_create_info: vk.types.StructureType = @enumFromInt(18);
-    pub const pipeline_vertex_input_state_create_info: vk.types.StructureType = @enumFromInt(19);
-    pub const pipeline_input_assembly_state_create_info: vk.types.StructureType = @enumFromInt(20);
-    pub const pipeline_viewport_state_create_info: vk.types.StructureType = @enumFromInt(22);
-    pub const pipeline_rasterization_state_create_info: vk.types.StructureType = @enumFromInt(23);
-    pub const pipeline_multisample_state_create_info: vk.types.StructureType = @enumFromInt(24);
-    pub const pipeline_color_blend_state_create_info: vk.types.StructureType = @enumFromInt(26);
-    pub const graphics_pipeline_create_info: vk.types.StructureType = @enumFromInt(28);
-    pub const compute_pipeline_create_info: vk.types.StructureType = @enumFromInt(29);
-    pub const pipeline_layout_create_info: vk.types.StructureType = @enumFromInt(30);
-    pub const descriptor_set_layout_create_info: vk.types.StructureType = @enumFromInt(32);
-    pub const descriptor_pool_create_info: vk.types.StructureType = @enumFromInt(33);
-    pub const descriptor_set_allocate_info: vk.types.StructureType = @enumFromInt(34);
-    pub const write_descriptor_set: vk.types.StructureType = @enumFromInt(35);
-    pub const framebuffer_create_info: vk.types.StructureType = @enumFromInt(37);
-    pub const render_pass_create_info: vk.types.StructureType = @enumFromInt(38);
-    pub const command_pool_create_info: vk.types.StructureType = @enumFromInt(39);
-    pub const command_buffer_allocate_info: vk.types.StructureType = @enumFromInt(40);
-    pub const command_buffer_begin_info: vk.types.StructureType = @enumFromInt(42);
-    pub const render_pass_begin_info: vk.types.StructureType = @enumFromInt(43);
+    pub const submit_info: vk.types.StructureType = @fromBackingInt(4);
+    pub const memory_allocate_info: vk.types.StructureType = @fromBackingInt(5);
+    pub const fence_create_info: vk.types.StructureType = @fromBackingInt(8);
+    pub const buffer_create_info: vk.types.StructureType = @fromBackingInt(12);
+    pub const image_create_info: vk.types.StructureType = @fromBackingInt(14);
+    pub const image_view_create_info: vk.types.StructureType = @fromBackingInt(15);
+    pub const shader_module_create_info: vk.types.StructureType = @fromBackingInt(16);
+    pub const pipeline_shader_stage_create_info: vk.types.StructureType = @fromBackingInt(18);
+    pub const pipeline_vertex_input_state_create_info: vk.types.StructureType = @fromBackingInt(19);
+    pub const pipeline_input_assembly_state_create_info: vk.types.StructureType = @fromBackingInt(20);
+    pub const pipeline_viewport_state_create_info: vk.types.StructureType = @fromBackingInt(22);
+    pub const pipeline_rasterization_state_create_info: vk.types.StructureType = @fromBackingInt(23);
+    pub const pipeline_multisample_state_create_info: vk.types.StructureType = @fromBackingInt(24);
+    pub const pipeline_color_blend_state_create_info: vk.types.StructureType = @fromBackingInt(26);
+    pub const graphics_pipeline_create_info: vk.types.StructureType = @fromBackingInt(28);
+    pub const compute_pipeline_create_info: vk.types.StructureType = @fromBackingInt(29);
+    pub const pipeline_layout_create_info: vk.types.StructureType = @fromBackingInt(30);
+    pub const descriptor_set_layout_create_info: vk.types.StructureType = @fromBackingInt(32);
+    pub const descriptor_pool_create_info: vk.types.StructureType = @fromBackingInt(33);
+    pub const descriptor_set_allocate_info: vk.types.StructureType = @fromBackingInt(34);
+    pub const write_descriptor_set: vk.types.StructureType = @fromBackingInt(35);
+    pub const framebuffer_create_info: vk.types.StructureType = @fromBackingInt(37);
+    pub const render_pass_create_info: vk.types.StructureType = @fromBackingInt(38);
+    pub const command_pool_create_info: vk.types.StructureType = @fromBackingInt(39);
+    pub const command_buffer_allocate_info: vk.types.StructureType = @fromBackingInt(40);
+    pub const command_buffer_begin_info: vk.types.StructureType = @fromBackingInt(42);
+    pub const render_pass_begin_info: vk.types.StructureType = @fromBackingInt(43);
 };
 
 // -------------------------------------------------------------------------
@@ -693,14 +693,14 @@ pub const AccessFlags = packed struct(u32) {
 pub const queue_family_ignored: u32 = ~@as(u32, 0);
 
 pub const MemoryBarrier = extern struct {
-    s_type: vk.types.StructureType = @enumFromInt(46),
+    s_type: vk.types.StructureType = @fromBackingInt(46),
     next: ?*const anyopaque = null,
     src_access_mask: AccessFlags,
     dst_access_mask: AccessFlags,
 };
 
 pub const ImageMemoryBarrier = extern struct {
-    s_type: vk.types.StructureType = @enumFromInt(45),
+    s_type: vk.types.StructureType = @fromBackingInt(45),
     next: ?*const anyopaque = null,
     src_access_mask: AccessFlags,
     dst_access_mask: AccessFlags,

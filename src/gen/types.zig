@@ -778,7 +778,7 @@ pub const Result = enum(i32) {
 
     /// Did the command succeed?
     pub fn succeeded(self: Result) bool {
-        return @intFromEnum(self) >= 0;
+        return @backingInt(self) >= 0;
     }
 
     /// Turn a failure into an error, and hand a success straight back.

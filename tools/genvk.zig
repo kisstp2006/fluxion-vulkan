@@ -56,9 +56,14 @@ pub fn generate(arena: Allocator, registry_xml: []const u8, wanted_source: [:0]c
         else => |e| return e,
     };
 
-    var zon_diagnostic: std.zon.parse.Diagnostics = .{};
-    const wanted = std.zon.parse.fromSliceAlloc(gen.Wanted, arena, wanted_source, &zon_diagnostic, .{}) catch |err| switch (err) {
-        error.ParseZon => return gen.fail(arena, "wanted.zon: {f}", .{zon_diagnostic}),
+    var zon_diagnostic: std.zon.parse.Diagnostics = undefined;
+    const wanted = std.zon.parse.fromSlice(gen.Wanted, .{
+        .gpa = arena,
+        .arena = arena,
+        .source = wanted_source,
+        .diagnostics = &zon_diagnostic,
+    }) catch |err| switch (err) {
+        error.ParseZon => return gen.fail(arena, "{f}", .{zon_diagnostic.fmt("wanted.zon")}),
         else => |e| return e,
     };
 
@@ -103,8 +108,8 @@ pub fn generate(arena: Allocator, registry_xml: []const u8, wanted_source: [:0]c
 /// generator that writes something that is not Zig fails here, by file and
 /// line, rather than in whoever compiles it next.
 fn formatted(arena: Allocator, source: []const u8, name: []const u8) gen.Error![]const u8 {
-    const terminated = try arena.dupeZ(u8, source);
-    const tree = try std.zig.Ast.parse(arena, terminated, .zig);
+    const terminated = try arena.dupeSentinel(u8, source, 0);
+    const tree = try std.zig.Ast.parse(arena, terminated, .{});
     if (tree.errors.len > 0) {
         const first = tree.errors[0];
         const location = tree.tokenLocation(0, first.token);
@@ -160,7 +165,7 @@ pub fn main(init: std.process.Init) !void {
     if (check) {
         var differs = false;
         for (files) |name| {
-            const path = try std.fs.path.join(arena, &.{ args[3], name });
+            const path = try std.Io.Dir.path.join(arena, &.{ args[3], name });
             const on_disk = cwd.readFileAlloc(io, path, arena, .limited(256 << 20)) catch |err| {
                 try stderr.interface.print("genvk: cannot read {s}: {s}\n", .{ path, @errorName(err) });
                 differs = true;
@@ -181,7 +186,7 @@ pub fn main(init: std.process.Init) !void {
 
     try cwd.createDirPath(io, args[3]);
     for (files) |name| {
-        const path = try std.fs.path.join(arena, &.{ args[3], name });
+        const path = try std.Io.Dir.path.join(arena, &.{ args[3], name });
         try cwd.writeFile(io, .{ .sub_path = path, .data = contentsOf(outputs, name).? });
         try stderr.interface.print("genvk: wrote {s} ({d} bytes)\n", .{ path, contentsOf(outputs, name).?.len });
     }
@@ -231,7 +236,7 @@ test "the committed files are what the generator writes, byte for byte" {
         try testing.expectEqualStrings(expected, contentsOf(second, name).?);
 
         var path_buffer: [64]u8 = undefined;
-        const path = try std.fmt.bufPrint(&path_buffer, "src/gen/{s}", .{name});
+        const path = try std.mem.print(&path_buffer, "src/gen/{s}", .{name});
         const on_disk = try cwd.readFileAlloc(io, path, arena, .limited(256 << 20));
         if (!std.mem.eql(u8, on_disk, expected)) {
             std.debug.print("\n  {s} is not what the generator writes: run `zig build gen -Dvk-xml=...`\n", .{path});
@@ -296,23 +301,23 @@ test "what a wanted list leaves out is refused by name, and told where to go" {
     // A struct whose sType comes from an extension that is not listed: the
     // generator stops and says which tag it could not find.
     try testing.expectError(error.Generate, generate(arena, fragment, wantedFor("", "", "\"vkUseThing\"")));
-    try testing.expect(std.mem.indexOf(u8, lastError(), "VK_STRUCTURE_TYPE_THING") != null);
-    try testing.expect(std.mem.indexOf(u8, lastError(), "comes from") != null or std.mem.indexOf(u8, lastError(), ".extensions") != null);
+    try testing.expect(std.mem.find(u8, lastError(), "VK_STRUCTURE_TYPE_THING") != null);
+    try testing.expect(std.mem.find(u8, lastError(), "comes from") != null or std.mem.find(u8, lastError(), ".extensions") != null);
 
     // With the extension listed the same list works.
     const outputs = try generate(arena, fragment, wantedFor("\"VK_KHR_thing\"", "", "\"vkUseThing\""));
-    try testing.expect(std.mem.indexOf(u8, outputs.types, "s_type: StructureType = .thing,") != null);
-    try testing.expect(std.mem.indexOf(u8, outputs.commands, "useThing: *const fn (") != null);
+    try testing.expect(std.mem.find(u8, outputs.types, "s_type: StructureType = .thing,") != null);
+    try testing.expect(std.mem.find(u8, outputs.commands, "useThing: *const fn (") != null);
 
     // A command in the wrong tier is refused, and told where it belongs.
     try testing.expectError(error.Generate, generate(arena, fragment, wantedFor("\"VK_KHR_thing\"", "\"vkUseThing\"", "")));
-    try testing.expect(std.mem.indexOf(u8, lastError(), "move it to .instance") != null);
+    try testing.expect(std.mem.find(u8, lastError(), "move it to .instance") != null);
 
     // A command the registry does not have.
     try testing.expectError(error.Generate, generate(arena, fragment, wantedFor("", "", "\"vkNoSuchThing\"")));
-    try testing.expect(std.mem.indexOf(u8, lastError(), "vkNoSuchThing") != null);
+    try testing.expect(std.mem.find(u8, lastError(), "vkNoSuchThing") != null);
 
     // A bit-field is refused loudly, with the member named: `VkThing.bits`.
     try testing.expectError(error.Generate, generate(arena, fragment_with_bit_field, wantedFor("\"VK_KHR_thing\"", "", "\"vkUseThing\"")));
-    try testing.expect(std.mem.indexOf(u8, lastError(), "VkThing.bits is a bit-field") != null);
+    try testing.expect(std.mem.find(u8, lastError(), "VkThing.bits is a bit-field") != null);
 }

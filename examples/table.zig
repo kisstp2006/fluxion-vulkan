@@ -12,6 +12,7 @@
 //! because you needed four commands.
 
 const std = @import("std");
+const fx_meta = @import("fx_meta.zig");
 const Io = std.Io;
 const vk = @import("fluxion_vulkan");
 
@@ -207,7 +208,7 @@ pub fn main(init: std.process.Init) !void {
 fn printWanted(out: *Io.Writer, label: []const u8, comptime Table: type) !void {
     const names = comptime vk.dispatch.names(Table);
     try out.print("{s} ({d})\n", .{ label, names.len });
-    inline for (names, @typeInfo(Table).@"struct".fields) |name, field| {
+    inline for (names, fx_meta.structFields(@typeInfo(Table).@"struct")) |name, field| {
         try out.print("  {s:<48} {s}\n", .{
             name,
             if (@typeInfo(field.type) == .optional) "optional" else "required",

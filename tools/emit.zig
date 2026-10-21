@@ -123,18 +123,18 @@ fn constantValue(g: *Generator, c: reg.Constant) Error![]const u8 {
     if (std.mem.eql(u8, zig_type, "f32")) {
         var digits = text;
         while (digits.len > 0 and (digits[digits.len - 1] == 'f' or digits[digits.len - 1] == 'F')) digits = digits[0 .. digits.len - 1];
-        return std.fmt.allocPrint(g.arena, ": f32 = {s}", .{digits});
+        return g.arena.print(": f32 = {s}", .{digits});
     }
     if (std.mem.startsWith(u8, text, "(~") and std.mem.endsWith(u8, text, ")")) {
         const number = reg.parseNumber(text[2 .. text.len - 1]) orelse
             return fail(g.arena, "API constant {s} has a value this generator cannot read: {s}", .{ c.name, text });
-        return std.fmt.allocPrint(g.arena, ": {s} = ~@as({s}, {d})", .{ zig_type, zig_type, number });
+        return g.arena.print(": {s} = ~@as({s}, {d})", .{ zig_type, zig_type, number });
     }
     const number = reg.parseNumber(text) orelse
         return fail(g.arena, "API constant {s} has a value this generator cannot read: {s}", .{ c.name, text });
     // A plain number stays a plain number: it is usually an array length, and
     // an untyped constant is what `[n]u8` wants.
-    return std.fmt.allocPrint(g.arena, " = {d}", .{number});
+    return g.arena.print(" = {d}", .{number});
 }
 
 pub fn types(g: *Generator, rows: *std.ArrayList(Row)) Error![]const u8 {
@@ -172,8 +172,8 @@ pub fn types(g: *Generator, rows: *std.ArrayList(Row)) Error![]const u8 {
             if (!std.mem.eql(u8, c.type_name, "float")) {
                 try rows.append(g.arena, .{
                     .label = name,
-                    .zig = try std.fmt.allocPrint(g.arena, "@as(u64, types.{s})", .{zig_name}),
-                    .c = try std.fmt.allocPrint(g.arena, "(unsigned long long)({s})", .{name}),
+                    .zig = try g.arena.print("@as(u64, types.{s})", .{zig_name}),
+                    .c = try g.arena.print("(unsigned long long)({s})", .{name}),
                 });
             }
         }
@@ -205,7 +205,7 @@ pub fn types(g: *Generator, rows: *std.ArrayList(Row)) Error![]const u8 {
         const inner = def.node.child("type").?;
         const inner_name = try inner.textContent(g.arena);
         const text = try def.node.textContent(g.arena);
-        if (std.mem.indexOfScalar(u8, text, '*') != null)
+        if (std.mem.findScalar(u8, text, '*') != null)
             return fail(g.arena, "{s} is a pointer typedef, which this generator has no Zig type for", .{def.name});
         const zig_name = try g.zigTypeName(def.name);
         try claim(g, &claimed, zig_name, def.name);
@@ -343,8 +343,8 @@ fn writeEnum(g: *Generator, out: *Out, claimed: *Claimed, rows: *std.ArrayList(R
     for (info.entries) |e| {
         try rows.append(g.arena, .{
             .label = e.reg_name,
-            .zig = try std.fmt.allocPrint(g.arena, "e(types.{s}.{s})", .{ zig_name, try g.id(e.zig_name) }),
-            .c = try std.fmt.allocPrint(g.arena, "(unsigned long long)(long long)({s})", .{e.reg_name}),
+            .zig = try g.arena.print("e(types.{s}.{s})", .{ zig_name, try g.id(e.zig_name) }),
+            .c = try g.arena.print("(unsigned long long)(long long)({s})", .{e.reg_name}),
         });
     }
     g.summary.enums += 1;
@@ -495,13 +495,13 @@ fn writeFlags(
 
     for (info.entries) |e| {
         const zig = if (e.primary)
-            try std.fmt.allocPrint(g.arena, "f(types.{s}{{ .{s} = true }})", .{ zig_name, try g.id(e.zig_name) })
+            try g.arena.print("f(types.{s}{{ .{s} = true }})", .{ zig_name, try g.id(e.zig_name) })
         else
-            try std.fmt.allocPrint(g.arena, "f(types.{s}.{s})", .{ zig_name, try g.id(e.zig_name) });
+            try g.arena.print("f(types.{s}.{s})", .{ zig_name, try g.id(e.zig_name) });
         try rows.append(g.arena, .{
             .label = e.reg_name,
             .zig = zig,
-            .c = try std.fmt.allocPrint(g.arena, "(unsigned long long)({s})", .{e.reg_name}),
+            .c = try g.arena.print("(unsigned long long)({s})", .{e.reg_name}),
         });
     }
     g.summary.enumerants += info.entries.len;
@@ -555,20 +555,20 @@ fn writeRecord(g: *Generator, out: *Out, claimed: *Claimed, rows: *std.ArrayList
 
     // The oracle's rows: size, alignment, and every member's offset.
     try rows.append(g.arena, .{
-        .label = try std.fmt.allocPrint(g.arena, "sizeof({s})", .{def.name}),
-        .zig = try std.fmt.allocPrint(g.arena, "@sizeOf(types.{s})", .{zig_name}),
-        .c = try std.fmt.allocPrint(g.arena, "(unsigned long long)sizeof({s})", .{def.name}),
+        .label = try g.arena.print("sizeof({s})", .{def.name}),
+        .zig = try g.arena.print("@sizeOf(types.{s})", .{zig_name}),
+        .c = try g.arena.print("(unsigned long long)sizeof({s})", .{def.name}),
     });
     try rows.append(g.arena, .{
-        .label = try std.fmt.allocPrint(g.arena, "alignof({s})", .{def.name}),
-        .zig = try std.fmt.allocPrint(g.arena, "@alignOf(types.{s})", .{zig_name}),
-        .c = try std.fmt.allocPrint(g.arena, "(unsigned long long)_Alignof({s})", .{def.name}),
+        .label = try g.arena.print("alignof({s})", .{def.name}),
+        .zig = try g.arena.print("@alignOf(types.{s})", .{zig_name}),
+        .c = try g.arena.print("(unsigned long long)_Alignof({s})", .{def.name}),
     });
     for (members) |m| {
         try rows.append(g.arena, .{
-            .label = try std.fmt.allocPrint(g.arena, "offsetof({s}, {s})", .{ def.name, m.decl.name }),
-            .zig = if (is_union) "0" else try std.fmt.allocPrint(g.arena, "@offsetOf(types.{s}, \"{s}\")", .{ zig_name, m.raw_name }),
-            .c = try std.fmt.allocPrint(g.arena, "(unsigned long long)offsetof({s}, {s})", .{ def.name, m.decl.name }),
+            .label = try g.arena.print("offsetof({s}, {s})", .{ def.name, m.decl.name }),
+            .zig = if (is_union) "0" else try g.arena.print("@offsetOf(types.{s}, \"{s}\")", .{ zig_name, m.raw_name }),
+            .c = try g.arena.print("(unsigned long long)offsetof({s}, {s})", .{ def.name, m.decl.name }),
         });
     }
 }

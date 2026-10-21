@@ -33,6 +33,7 @@
 //! failing.
 
 const std = @import("std");
+const fx_meta = @import("fx_meta.zig");
 const testing = std.testing;
 
 const dispatch = @import("dispatch.zig");
@@ -217,7 +218,7 @@ test "what may be absent is declared optional, and nothing else is" {
     const optional = struct {
         fn count(comptime Table: type) usize {
             var n = 0;
-            for (@typeInfo(Table).@"struct".fields) |field| {
+            for (fx_meta.structFields(@typeInfo(Table).@"struct")) |field| {
                 if (@typeInfo(field.type) == .optional) n += 1;
             }
             return n;

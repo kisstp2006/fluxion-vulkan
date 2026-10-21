@@ -230,7 +230,7 @@ test "the generated ABI on a real driver: a triangle, drawn, read back, and vali
     };
     _ = try dev.createBuffer(device, &scratch_info, null, &scratch).check();
     defer dev.destroyBuffer(device, scratch, null);
-    namer.name(.buffer, @intFromEnum(scratch), "scratch buffer");
+    namer.name(.buffer, @backingInt(scratch), "scratch buffer");
 
     var scratch_requirements: t.MemoryRequirements = undefined;
     dev.getBufferMemoryRequirements(device, scratch, &scratch_requirements);
@@ -263,7 +263,7 @@ test "the generated ABI on a real driver: a triangle, drawn, read back, and vali
     const uniform_info: t.BufferCreateInfo = .{ .size = 16, .usage = .{ .uniform_buffer = true }, .sharing_mode = .exclusive };
     _ = try dev.createBuffer(device, &uniform_info, null, &uniform).check();
     defer dev.destroyBuffer(device, uniform, null);
-    namer.name(.buffer, @intFromEnum(uniform), "triangle colour");
+    namer.name(.buffer, @backingInt(uniform), "triangle colour");
 
     var uniform_requirements: t.MemoryRequirements = undefined;
     dev.getBufferMemoryRequirements(device, uniform, &uniform_requirements);
@@ -298,7 +298,7 @@ test "the generated ABI on a real driver: a triangle, drawn, read back, and vali
     };
     _ = try dev.createImage(device, &image_info, null, &image).check();
     defer dev.destroyImage(device, image, null);
-    namer.name(.image, @intFromEnum(image), "render target");
+    namer.name(.image, @backingInt(image), "render target");
 
     var image_requirements: t.MemoryRequirements = undefined;
     dev.getImageMemoryRequirements(device, image, &image_requirements);
@@ -505,7 +505,7 @@ test "the generated ABI on a real driver: a triangle, drawn, read back, and vali
     var pipeline: t.Pipeline = .none;
     _ = try dev.createGraphicsPipelines(device, .none, 1, @ptrCast(&pipeline_info), null, @ptrCast(&pipeline)).check();
     defer dev.destroyPipeline(device, pipeline, null);
-    namer.name(.pipeline, @intFromEnum(pipeline), "triangle pipeline");
+    namer.name(.pipeline, @backingInt(pipeline), "triangle pipeline");
 
     // --- the buffer the picture is copied into -----------------------------
     const readback_size: t.DeviceSize = width * height * 4;

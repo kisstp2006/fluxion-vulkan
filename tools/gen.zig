@@ -66,7 +66,7 @@ pub const Error = Allocator.Error || error{Generate};
 pub var last_error: []const u8 = "";
 
 pub fn fail(arena: Allocator, comptime fmt: []const u8, args: anytype) error{Generate} {
-    last_error = std.fmt.allocPrint(arena, fmt, args) catch "out of memory while reporting an error";
+    last_error = arena.print(fmt, args) catch "out of memory while reporting an error";
     return error.Generate;
 }
 
@@ -292,7 +292,7 @@ pub const Generator = struct {
     }
 
     pub fn id(g: *Generator, name: []const u8) Error![]const u8 {
-        return std.fmt.allocPrint(g.arena, "{f}", .{std.zig.fmtIdP(name)});
+        return g.arena.print("{f}", .{std.zig.fmtIdP(name)});
     }
 
     // ---------------------------------------------------------------------
@@ -316,8 +316,8 @@ pub const Generator = struct {
             // `VK_GRAPHICS_VERSION_1_1` and `VK_VERSION_1_1` are both "Vulkan
             // 1.1", and only the lowest is worth saying.
             if (!p.is_extension) {
-                const at = std.mem.indexOf(u8, p.name, "VERSION_") orelse continue;
-                const text = try std.fmt.allocPrint(g.arena, "Vulkan {s}", .{try replaceChar(g.arena, p.name[at + "VERSION_".len ..], '_', '.')});
+                const at = std.mem.find(u8, p.name, "VERSION_") orelse continue;
+                const text = try g.arena.print("Vulkan {s}", .{try replaceChar(g.arena, p.name[at + "VERSION_".len ..], '_', '.')});
                 if (lowest_version == null or std.mem.lessThan(u8, text, lowest_version.?)) lowest_version = text;
                 continue;
             }
@@ -327,7 +327,7 @@ pub const Generator = struct {
             try out.appendSlice(g.arena, p.name);
         }
         if (lowest_version) |v| {
-            const joined = try std.fmt.allocPrint(g.arena, "{s}{s}{s}", .{ v, if (out.items.len > 0) ", " else "", out.items });
+            const joined = try g.arena.print("{s}{s}{s}", .{ v, if (out.items.len > 0) ", " else "", out.items });
             return joined;
         }
         return out.items;
@@ -586,7 +586,7 @@ pub const Generator = struct {
 
             var zig_name = try names.enumerantName(g.arena, name, v.name, is_flags, g.r.tags);
             if (zig_name.len == 0) return fail(g.arena, "{s}: the name of {s} comes out empty", .{ name, v.name });
-            if (is_flags and zig_name[0] >= '0' and zig_name[0] <= '9') zig_name = try std.fmt.allocPrint(g.arena, "x{s}", .{zig_name});
+            if (is_flags and zig_name[0] >= '0' and zig_name[0] <= '9') zig_name = try g.arena.print("x{s}", .{zig_name});
 
             // The registry sometimes has `X_BIT` and `X` for one value, and
             // they come out as one name. The second says nothing new.
@@ -704,20 +704,20 @@ pub const Generator = struct {
             },
             .handle => {
                 return .{
-                    .text = try std.fmt.allocPrint(g.arena, "{s}{s}", .{ prefix, try g.zigTypeName(canon) }),
+                    .text = try g.arena.print("{s}{s}", .{ prefix, try g.zigTypeName(canon) }),
                     .nullable = try def.isDispatchable(g.arena),
                 };
             },
             .funcpointer => return .{
-                .text = try std.fmt.allocPrint(g.arena, "{s}{s}", .{ prefix, try g.zigTypeName(canon) }),
+                .text = try g.arena.print("{s}{s}", .{ prefix, try g.zigTypeName(canon) }),
                 .nullable = true,
             },
             .enumeration => {
                 // A FlagBits enum is spelled as the flags type it belongs to.
                 const target = g.bits_to_flags.get(canon) orelse canon;
-                return .{ .text = try std.fmt.allocPrint(g.arena, "{s}{s}", .{ prefix, try g.zigTypeName(target) }) };
+                return .{ .text = try g.arena.print("{s}{s}", .{ prefix, try g.zigTypeName(target) }) };
             },
-            else => return .{ .text = try std.fmt.allocPrint(g.arena, "{s}{s}", .{ prefix, try g.zigTypeName(canon) }) },
+            else => return .{ .text = try g.arena.print("{s}{s}", .{ prefix, try g.zigTypeName(canon) }) },
         }
     }
 
@@ -760,7 +760,7 @@ pub const Generator = struct {
             }
             if (mode == .ret) optional_here = true;
 
-            text = try std.fmt.allocPrint(g.arena, "{s}{s}{s}{s}", .{
+            text = try g.arena.print("{s}{s}{s}{s}", .{
                 if (optional_here) "?" else "",
                 kind,
                 if (pointee_const) "const " else "",
@@ -769,7 +769,7 @@ pub const Generator = struct {
         }
 
         if (depth == 0 and base.nullable and (decl.isOptional() or mode == .ret)) {
-            text = try std.fmt.allocPrint(g.arena, "?{s}", .{text});
+            text = try g.arena.print("?{s}", .{text});
         }
 
         // An array parameter is a pointer to the array in C: `const float c[4]`
@@ -778,24 +778,24 @@ pub const Generator = struct {
             var inner = text;
             var d = decl.dims.len;
             while (d > 0) : (d -= 1) {
-                inner = try std.fmt.allocPrint(g.arena, "[{s}]{s}", .{ try g.dimText(prefix, decl.dims[d - 1]), inner });
+                inner = try g.arena.print("[{s}]{s}", .{ try g.dimText(prefix, decl.dims[d - 1]), inner });
             }
-            return std.fmt.allocPrint(g.arena, "*{s}{s}", .{ if (decl.const_base and depth == 0) "const " else "", inner });
+            return g.arena.print("*{s}{s}", .{ if (decl.const_base and depth == 0) "const " else "", inner });
         }
 
         var d = decl.dims.len;
         while (d > 0) : (d -= 1) {
-            text = try std.fmt.allocPrint(g.arena, "[{s}]{s}", .{ try g.dimText(prefix, decl.dims[d - 1]), text });
+            text = try g.arena.print("[{s}]{s}", .{ try g.dimText(prefix, decl.dims[d - 1]), text });
         }
         return text;
     }
 
     pub fn dimText(g: *Generator, prefix: []const u8, dim: Decl.Dim) Error![]const u8 {
         switch (dim) {
-            .number => |n| return std.fmt.allocPrint(g.arena, "{d}", .{n}),
+            .number => |n| return g.arena.print("{d}", .{n}),
             .constant => |c| {
                 try g.useConstant(c);
-                return std.fmt.allocPrint(g.arena, "{s}{s}", .{ prefix, try g.constantZigName(c) });
+                return g.arena.print("{s}{s}", .{ prefix, try g.constantZigName(c) });
             },
         }
     }
@@ -818,11 +818,11 @@ pub const Generator = struct {
 
         if (std.mem.eql(u8, decl.name, "sType")) {
             const value = decl.values orelse return null;
-            const first = value[0 .. std.mem.indexOfScalar(u8, value, ',') orelse value.len];
+            const first = value[0 .. std.mem.findScalar(u8, value, ',') orelse value.len];
             const info = try g.enumInfo(g.r.canonical(decl.type_name));
             for (info.entries) |e| {
                 if (std.mem.eql(u8, e.reg_name, first)) {
-                    return try std.fmt.allocPrint(g.arena, ".{s}", .{try g.id(info.entries[e.target orelse indexOf(info.entries, e.reg_name)].zig_name)});
+                    return try g.arena.print(".{s}", .{try g.id(info.entries[e.target orelse indexOf(info.entries, e.reg_name)].zig_name)});
                 }
             }
             return fail(g.arena, "{s} is tagged {s}, which comes from an extension wanted.zon does not list: add the extension that defines it to .extensions", .{ def.name, first });
@@ -863,7 +863,7 @@ pub const Generator = struct {
                     return if (try g.flagsIsPacked(flags)) ".{}" else "0";
                 }
                 const info = try g.enumInfo(canon);
-                if (info.zero_name) |z| return try std.fmt.allocPrint(g.arena, ".{s}", .{try g.id(z)});
+                if (info.zero_name) |z| return try g.arena.print(".{s}", .{try g.id(z)});
                 return "@enumFromInt(0)";
             },
             .bitmask => return if (try g.flagsIsPacked(canon)) ".{}" else "0",

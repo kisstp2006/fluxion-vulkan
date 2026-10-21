@@ -16,7 +16,7 @@ const types = @import("types.zig");
 
 /// An enum's number, as the bits C would print for it.
 fn e(value: anytype) u64 {
-    return @bitCast(@as(i64, @intFromEnum(value)));
+    return @bitCast(@as(i64, @backingInt(value)));
 }
 
 /// A flags value's bits.

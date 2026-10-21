@@ -57,8 +57,8 @@ fn findHeaders(io: std.Io) ?[]const u8 {
     const sdk = env("VULKAN_SDK") orelse return null;
     const candidates = [_][]const u8{ "Include", "include", "x86_64/include" };
     for (candidates) |sub| {
-        const dir = std.fs.path.join(std.heap.page_allocator, &.{ sdk, sub }) catch return null;
-        const probe = std.fs.path.join(std.heap.page_allocator, &.{ dir, "vulkan", "vulkan_core.h" }) catch return null;
+        const dir = std.Io.Dir.path.join(std.heap.page_allocator, &.{ sdk, sub }) catch return null;
+        const probe = std.Io.Dir.path.join(std.heap.page_allocator, &.{ dir, "vulkan", "vulkan_core.h" }) catch return null;
         std.Io.Dir.cwd().access(io, probe, .{}) catch continue;
         return dir;
     }
@@ -73,9 +73,9 @@ fn zigExe() []const u8 {
 /// C has to be compiled for the same machine the Zig is running on, or the two
 /// tables measure different ABIs.
 const native_target = std.fmt.comptimePrint("{s}-{s}-{s}", .{
-    @tagName(builtin.cpu.arch),
-    @tagName(builtin.os.tag),
-    @tagName(builtin.abi),
+    @tagName(builtin.target.cpu.arch),
+    @tagName(builtin.target.os.tag),
+    @tagName(builtin.target.abi),
 });
 
 // -------------------------------------------------------------------------
@@ -92,7 +92,7 @@ fn stage(gpa: Allocator, io: std.Io) !Staged {
     var tmp = testing.tmpDir(.{});
     errdefer tmp.cleanup();
     try tmp.dir.writeFile(io, .{ .sub_path = "layout.c", .data = layout_c });
-    var buffer: [std.fs.max_path_bytes]u8 = undefined;
+    var buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
     const n = try tmp.dir.realPath(io, &buffer);
     return .{ .dir = tmp, .path = try gpa.dupe(u8, buffer[0..n]) };
 }
@@ -137,8 +137,8 @@ fn hostTable() Skip![]const u64 {
     };
     defer staged.dir.cleanup();
 
-    const exe_name = if (builtin.os.tag == .windows) "layout.exe" else "layout";
-    const include_flag = std.fmt.allocPrint(gpa, "-I{s}", .{include}) catch return skip("out of memory", .{});
+    const exe_name = if (builtin.target.os.tag == .windows) "layout.exe" else "layout";
+    const include_flag = gpa.print("-I{s}", .{include}) catch return skip("out of memory", .{});
     const compile = run(gpa, io, .{ .path = staged.path }, &.{ zigExe(), "cc", "-target", native_target, "-std=c11", "-DFLUXION_MAIN", include_flag, "layout.c", "-o", exe_name }) catch |err| {
         cache.reason = "`zig cc` could not be started (set FLUXION_ZIG to the zig executable)";
         std.debug.print("  ({s})\n", .{@errorName(err)});
@@ -151,7 +151,7 @@ fn hostTable() Skip![]const u64 {
         @panic("layout.c does not compile against the Vulkan headers");
     }
 
-    const exe_path = std.fs.path.join(gpa, &.{ staged.path, exe_name }) catch return skip("out of memory", .{});
+    const exe_path = std.Io.Dir.path.join(gpa, &.{ staged.path, exe_name }) catch return skip("out of memory", .{});
     const ran = run(gpa, io, .{ .path = staged.path }, &.{exe_path}) catch |err| {
         std.debug.print("  ({s})\n", .{@errorName(err)});
         @panic("the layout program compiled and could not be run");
@@ -264,7 +264,7 @@ fn readTable(gpa: Allocator, assembly: []const u8, symbol: []const u8) ![]u64 {
 
         var text = tokens.next() orelse return error.BadAssembly;
         // A trailing comment on the same token, as in `350#`.
-        if (std.mem.indexOfAny(u8, text, "#@/")) |at| text = text[0..at];
+        if (std.mem.findAny(u8, text, "#@/")) |at| text = text[0..at];
         const value: u64 = if (text.len > 0 and text[0] == '-')
             @bitCast(std.fmt.parseInt(i64, text, 0) catch return error.BadAssembly)
         else
@@ -338,12 +338,12 @@ test "the layout oracle for other targets: 32-bit x86, 32- and 64-bit Android" {
 
     var staged = stage(gpa, io) catch return skip("could not stage layout.c in a scratch directory", .{});
     defer staged.dir.cleanup();
-    const include_flag = std.fmt.allocPrint(gpa, "-I{s}", .{include}) catch return skip("out of memory", .{});
+    const include_flag = gpa.print("-I{s}", .{include}) catch return skip("out of memory", .{});
 
     var checked_total: usize = 0;
     for (cross_targets) |target| {
         // C first: what the headers make of everything, as assembly.
-        const c_path = try std.fs.path.join(gpa, &.{ staged.path, try std.fmt.allocPrint(gpa, "c-{s}.s", .{target}) });
+        const c_path = try std.Io.Dir.path.join(gpa, &.{ staged.path, try gpa.print("c-{s}.s", .{target}) });
         const compile_c = run(gpa, io, .{ .path = staged.path }, &.{ zigExe(), "cc", "-target", target, "-std=c11", include_flag, "-S", "layout.c", "-o", c_path }) catch
             return skip("`zig cc` could not be started (set FLUXION_ZIG)", .{});
         if (!succeeded(compile_c.term)) {
@@ -355,8 +355,8 @@ test "the layout oracle for other targets: 32-bit x86, 32- and 64-bit Android" {
         }
 
         // Then Zig: the same table, from the generated declarations, as data.
-        const zig_path = try std.fs.path.join(gpa, &.{ staged.path, try std.fmt.allocPrint(gpa, "zig-{s}.s", .{target}) });
-        const emit_flag = try std.fmt.allocPrint(gpa, "-femit-asm={s}", .{zig_path});
+        const zig_path = try std.Io.Dir.path.join(gpa, &.{ staged.path, try gpa.print("zig-{s}.s", .{target}) });
+        const emit_flag = try gpa.print("-femit-asm={s}", .{zig_path});
         const compile_zig = try run(gpa, io, .inherit, &.{
             zigExe(), "build-obj",    "src/layout_probe.zig", "-target", target,
             "-O",     "ReleaseSmall", "-fllvm",               emit_flag, "-fno-emit-bin",
@@ -366,8 +366,8 @@ test "the layout oracle for other targets: 32-bit x86, 32- and 64-bit Android" {
             return error.GeneratedDoesNotCompile;
         }
 
-        const c_asm = try staged.dir.dir.readFileAlloc(io, std.fs.path.basename(c_path), gpa, .limited(64 << 20));
-        const zig_asm = try staged.dir.dir.readFileAlloc(io, std.fs.path.basename(zig_path), gpa, .limited(64 << 20));
+        const c_asm = try staged.dir.dir.readFileAlloc(io, std.Io.Dir.path.basename(c_path), gpa, .limited(64 << 20));
+        const zig_asm = try staged.dir.dir.readFileAlloc(io, std.Io.Dir.path.basename(zig_path), gpa, .limited(64 << 20));
         const c_values = try readTable(gpa, c_asm, "fluxion_layout");
         const zig_values = try readTable(gpa, zig_asm, "fluxion_layout");
 

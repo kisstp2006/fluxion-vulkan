@@ -49,7 +49,7 @@ pub fn build(b: *std.Build) void {
     const genvk_mod = b.createModule(.{
         .root_source_file = b.path("tools/genvk.zig"),
         .target = b.resolveTargetQuery(.{}),
-        .optimize = .Debug,
+        .optimize = .debug,
     });
     const genvk = b.addExecutable(.{ .name = "genvk", .root_module = genvk_mod });
 

@@ -34,6 +34,7 @@
 //! with one GPU, but it is free.
 
 const std = @import("std");
+const fx_meta = @import("fx_meta.zig");
 const testing = std.testing;
 
 const dyn = @import("fluxion_dyn");
@@ -151,7 +152,7 @@ pub fn loadReport(comptime Table: type, resolver: Resolver, report: *Report) Err
     report.* = .{};
     var table: Table = undefined;
 
-    inline for (@typeInfo(Table).@"struct".fields) |field| {
+    inline for (fx_meta.structFields(@typeInfo(Table).@"struct")) |field| {
         const name = comptime commandName(field.name);
         const found = for (comptime aliasesFor(Table, field.name)) |candidate| {
             if (resolver.lookup(candidate.ptr)) |pointer| break pointer;
@@ -189,7 +190,7 @@ pub fn names(comptime Table: type) []const [:0]const u8 {
     comptime {
         validate(Table);
         var list: []const [:0]const u8 = &.{};
-        for (@typeInfo(Table).@"struct".fields) |field| {
+        for (fx_meta.structFields(@typeInfo(Table).@"struct")) |field| {
             list = list ++ [_][:0]const u8{commandName(field.name)};
         }
         return list;
@@ -249,7 +250,7 @@ fn validate(comptime Table: type) void {
             "a command table must be a struct, not " ++ @typeName(Table),
         );
 
-        for (info.@"struct".fields) |field| {
+        for (fx_meta.structFields(info.@"struct")) |field| {
             const inner = switch (@typeInfo(field.type)) {
                 .optional => |opt| opt.child,
                 else => field.type,

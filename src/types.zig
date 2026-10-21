@@ -62,9 +62,9 @@ const gen = @import("gen/types.zig");
 ///
 /// On every platform but 32-bit Windows this is exactly `.c`, so the two are
 /// interchangeable right up until somebody builds for one that is.
-pub const call: std.builtin.CallingConvention = if (builtin.os.tag == .windows)
+pub const call: std.lang.CallingConvention = if (builtin.target.os.tag == .windows)
     .winapi
-else if (builtin.abi.isAndroid() and (builtin.cpu.arch == .arm or builtin.cpu.arch == .thumb))
+else if (builtin.target.abi.isAndroid() and (builtin.target.cpu.arch == .arm or builtin.target.cpu.arch == .thumb))
     .{ .arm_aapcs_vfp = .{} }
 else
     .c;
@@ -120,7 +120,7 @@ pub const uuid_size = gen.uuid_size;
 /// Vulkan writes names into arrays of a fixed width and pads the rest with
 /// zeroes, so the array is almost never the string.
 pub fn cstr(buffer: []const u8) []const u8 {
-    return buffer[0 .. std.mem.indexOfScalar(u8, buffer, 0) orelse buffer.len];
+    return buffer[0 .. std.mem.findScalar(u8, buffer, 0) orelse buffer.len];
 }
 
 // -------------------------------------------------------------------------
@@ -367,19 +367,19 @@ test "the structs the driver writes into are the size it expects" {
 }
 
 test "the calling convention is the one VKAPI_CALL expands to" {
-    const Tag = std.meta.Tag(std.builtin.CallingConvention);
+    const Tag = std.meta.Tag(std.lang.CallingConvention);
     const ours: Tag = std.meta.activeTag(call);
-    const plain: Tag = std.meta.activeTag(std.builtin.CallingConvention.c);
+    const plain: Tag = std.meta.activeTag(std.lang.CallingConvention.c);
 
-    if (builtin.os.tag == .windows and builtin.cpu.arch == .x86) {
+    if (builtin.target.os.tag == .windows and builtin.target.cpu.arch == .x86) {
         // The one platform where this is not decoration. `__stdcall` has the
         // callee clean the arguments off the stack and `__cdecl` has the
         // caller do it; picking the wrong one leaves the stack pointer wrong
         // after every call, and the crash lands somewhere unrelated.
         try testing.expectEqual(Tag.x86_stdcall, ours);
         try testing.expect(ours != plain);
-    } else if (builtin.abi.isAndroid() and
-        (builtin.cpu.arch == .arm or builtin.cpu.arch == .thumb))
+    } else if (builtin.target.abi.isAndroid() and
+        (builtin.target.cpu.arch == .arm or builtin.target.cpu.arch == .thumb))
     {
         // Vulkan on 32-bit ARM Android passes floats in VFP registers whatever
         // the application was built for.
@@ -405,9 +405,9 @@ test "result codes divide into failures and successes" {
     try testing.expectError(error.OutOfDate, Result.error_out_of_date_khr.check());
 
     // A code from an extension this library has never heard of.
-    const invented: Result = @enumFromInt(-1000999999);
+    const invented: Result = @fromBackingInt(-1000999999);
     try testing.expectError(error.Unknown, invented.check());
-    const invented_ok: Result = @enumFromInt(1000999999);
+    const invented_ok: Result = @fromBackingInt(1000999999);
     try testing.expectEqual(invented_ok, try invented_ok.check());
 }
 
