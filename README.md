@@ -599,6 +599,7 @@ zig build test        # run the test suite
 zig build example     # build and run the demo tour
 zig build examples    # build every example without running one
 zig build docs        # generate API docs into zig-out/docs
+zig build bench       # time tables, recording, draws and uploads (-- --out vulkan.json)
 
 zig build gen -Dvk-xml=<path>         # regenerate src/gen from the registry
 zig build gen-check -Dvk-xml=<path>   # fail if src/gen is not what the generator writes

@@ -131,6 +131,31 @@ pub fn build(b: *std.Build) void {
         }
     }
 
+    // zig build bench [-- --out vulkan.json]: command tables, recording,
+    // draws, state changes and uploads, timed on a headless device. Always
+    // optimised, the library and its dependency with it: a debug build's
+    // timings say nothing.
+    const bench_optimize: std.lang.Optimize = if (optimize == .debug) .fast else optimize;
+    const bench_dyn = b.dependency("fluxion_dyn", .{ .target = target, .optimize = bench_optimize }).module("fluxion_dyn");
+    const bench_lib = b.createModule(.{
+        .root_source_file = b.path("src/root.zig"),
+        .target = target,
+        .optimize = bench_optimize,
+        .imports = &.{.{ .name = "fluxion_dyn", .module = bench_dyn }},
+    });
+    const bench_mod = b.createModule(.{
+        .root_source_file = b.path("bench/bench.zig"),
+        .target = target,
+        .optimize = bench_optimize,
+        .imports = &.{.{ .name = "fluxion_vulkan", .module = bench_lib }},
+    });
+    bench_mod.addAnonymousImport("triangle_vert_spv", .{ .root_source_file = b.path("src/testdata/triangle.vert.spv") });
+    bench_mod.addAnonymousImport("triangle_frag_spv", .{ .root_source_file = b.path("src/testdata/triangle.frag.spv") });
+    const bench = b.addExecutable(.{ .name = "fluxion-vulkan-bench", .root_module = bench_mod });
+    const run_bench = b.addRunArtifact(bench);
+    run_bench.addPassthruArgs();
+    b.step("bench", "Time command tables, recording, draws and uploads on a headless device").dependOn(&run_bench.step);
+
     // zig build docs -> zig-out/docs
     const docs_lib = b.addLibrary(.{
         .name = "fluxion-vulkan",
