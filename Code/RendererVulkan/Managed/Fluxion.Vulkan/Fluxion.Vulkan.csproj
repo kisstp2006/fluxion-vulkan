@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PackageId>Fluxion.Vulkan</PackageId>
+    <Version>0.3.0</Version>
+    <Description>C# layer over the Fluxion Vulkan C core: the Vulkan loader found at run time and its command tables.</Description>
+    <!-- Where the shared library is: `zig build native` puts it in zig-out/bin (Windows) or zig-out/lib. -->
+    <FluxionVulkanNativeDir Condition="'$(FluxionVulkanNativeDir)' == '' and '$(OS)' == 'Windows_NT'">$(MSBuildThisFileDirectory)../../../../zig-out/bin</FluxionVulkanNativeDir>
+    <FluxionVulkanNativeDir Condition="'$(FluxionVulkanNativeDir)' == ''">$(MSBuildThisFileDirectory)../../../../zig-out/lib</FluxionVulkanNativeDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(FluxionVulkanNativeDir)/*fluxion_vulkan.so;$(FluxionVulkanNativeDir)/*fluxion_vulkan.dylib;$(FluxionVulkanNativeDir)/*fluxion_vulkan.dll"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

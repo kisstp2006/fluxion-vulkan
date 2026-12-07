@@ -2,7 +2,7 @@
 
 .{
     .name = .fluxion_vulkan,
-    .version = "0.2.0",
+    .version = "0.3.0",
     .minimum_zig_version = "0.17.0",
     .fingerprint = 0x78e62a1771be50f1,
     .dependencies = .{
@@ -10,13 +10,22 @@
             .url = "git+https://github.com/kisstp2006/fluxion-dyn#3736c5f3ed1c7fca0bd710e5cb57a4e5b952278e",
             .hash = "fluxion_dyn-0.3.0-5Dy8ESzKAwAws19lIZJlfYQzqsXkT81vKC-YJbj5UpPJ",
         },
+        .vulkan_headers = .{
+            .url = "git+https://github.com/KhronosGroup/Vulkan-Headers?ref=v1.4.350#8864cdc896bbc2a9b6eb36b3218fc9ef57908d77",
+            .hash = "N-V-__8AAPnEbQK6L3hGtJefy0xZjeg7KOxIEj8_obZC2_lF",
+        },
+        .fluxion_foundation = .{
+            .url = "git+https://github.com/kisstp2006/fluxion-foundation#e6d840da6883e2604f55a140177b3cc8814498c1",
+            .hash = "fluxion_foundation-0.1.0-mkzx8FxDAAC21koYy6Gfa0wpFwQV0-8AuOrBLZsegVpZ",
+        },
     },
     .paths = .{
         "build.zig",
         "build.zig.zon",
-        "src",
-        "tools",
-        "examples",
+        "Code",
+        "Data",
+        "Tools",
+        "UnitTests",
         "README.md",
     },
 }
