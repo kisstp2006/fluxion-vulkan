@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* Fluxion Vulkan: finding Vulkan at run time, and turning its names into
  * function pointers. Vulkan is never linked against: the loader library is
  * opened by name and vkGetInstanceProcAddr is the one symbol looked up in it;

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: CC0-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* zig build bench [-- --out vulkan.json --rounds N --only NAME]: loading the
    tables, recording and submitting draws and uploading memory on this
    machine's first discrete GPU (or its first GPU), through the C core. Each

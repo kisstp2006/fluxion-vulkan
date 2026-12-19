@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 // The C3 module: tables filled from a stand-in look-up, and the helpers. Run
 // with `zig build test-c3 -Dc3c=<path to c3c>`.
 module fluxion::renderervulkan::tests;

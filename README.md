@@ -73,15 +73,10 @@ Versions up to 0.2 are the Zig library, and the examples moved to
 ## License
 
 
-`SPDX-License-Identifier: BSL-1.0`
+`SPDX-License-Identifier: MIT OR Apache-2.0`
 
-[Boost Software License 1.0](LICENSE) - permissive, and short enough to read
-in a minute: use it, change it, ship it, in anything. The one obligation is
-that the copyright notice and the licence text travel with the *source*; a
-binary built from it carries nothing, which is the difference from MIT and
-BSD and the reason this is the usual choice for a library that ends up
-compiled into somebody else's program.
+MIT OR Apache-2.0, at your option: [LICENSE-MIT](LICENSE-MIT) and
+[LICENSE-APACHE](LICENSE-APACHE). Permissive: use it, change it, ship it, in
+anything, under whichever of the two suits you.
 
-Fluxion libraries are licensed by layer: the foundation is CC0, the engine
-infrastructure this one belongs to is BSL-1.0, and what builds on top of it
-is BSD.
+Every Fluxion library is under the same two.

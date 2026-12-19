@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSL-1.0
+# SPDX-License-Identifier: MIT OR Apache-2.0
 """Generate the command tables from Tools/vk_commands.spec, for C, C3 and C#.
 Run from the repository root:
     python Tools/gen_vk.py
@@ -34,7 +34,7 @@ def write(path, text):
 
 
 # ------------------------------------------------------------------- C
-h = ['/* SPDX-License-Identifier: BSL-1.0 */', f'/* {NOTE} */', '#ifndef FLUXION_VULKAN_TABLES_H',
+h = ['/* SPDX-License-Identifier: MIT OR Apache-2.0 */', f'/* {NOTE} */', '#ifndef FLUXION_VULKAN_TABLES_H',
      '#define FLUXION_VULKAN_TABLES_H', '']
 for s, rs in tables.items():
     h.append(f'/* The {s} commands: fill with fx_vk_load_{s}. Optional ones are NULL where absent. */')
@@ -45,7 +45,7 @@ for s, rs in tables.items():
 h += ['#endif', '']
 write(os.path.join(CODE, 'fluxion_vulkan_tables.h'), '\n'.join(h))
 
-inc = ['/* SPDX-License-Identifier: BSL-1.0 */', f'/* {NOTE} */']
+inc = ['/* SPDX-License-Identifier: MIT OR Apache-2.0 */', f'/* {NOTE} */']
 for s, rs in tables.items():
     inc.append(f'static const fx_vk_command fx_vk_{s}_commands[FX_VK_{s.upper()}_COUNT] = {{')
     for _, f, opt, route, *aliases in rs:
@@ -55,7 +55,7 @@ for s, rs in tables.items():
 write(os.path.join(CODE, 'Implementation', 'fluxion_vulkan_tables.inc'), '\n'.join(inc) + '\n')
 
 # ------------------------------------------------------------------ C3
-c3 = ['// SPDX-License-Identifier: BSL-1.0', f'// {NOTE}', 'module fluxion::renderervulkan;', '']
+c3 = ['// SPDX-License-Identifier: MIT OR Apache-2.0', f'// {NOTE}', 'module fluxion::renderervulkan;', '']
 for s, rs in tables.items():
     c3 += [f'<* fx_vk_{s}: each command\'s address, to be called through a function type of your own. *>',
            f'struct {s.capitalize()}Commands', '{']
@@ -64,7 +64,7 @@ for s, rs in tables.items():
 write(os.path.join(CODE, 'C3', 'fluxion_vulkan_tables.c3'), '\n'.join(c3))
 
 # ------------------------------------------------------------------ C#
-cs = ['// SPDX-License-Identifier: BSL-1.0', f'// {NOTE}', 'using System.Runtime.InteropServices;', '',
+cs = ['// SPDX-License-Identifier: MIT OR Apache-2.0', f'// {NOTE}', 'using System.Runtime.InteropServices;', '',
       'namespace Fluxion.Vulkan;']
 for s, rs in tables.items():
     cs += ['', f'/// <summary>fx_vk_{s}: each command\'s address, to be called as a <c>delegate* unmanaged</c>.</summary>',

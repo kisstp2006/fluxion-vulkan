@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSL-1.0
+// SPDX-License-Identifier: MIT OR Apache-2.0
 <*
  Fluxion Vulkan for C3: the Vulkan loader found at run time and the command
  tables filled through the C core (../fluxion_vulkan.h). The tables hold each

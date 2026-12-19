@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: BSL-1.0 */
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
 /* The C API from C: tables filled from a stand-in vkGetInstanceProcAddr, the
    version and list helpers against known values, and, where this machine
    has one, the real loader as far as a device. */
